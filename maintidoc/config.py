@@ -22,6 +22,12 @@ class Settings:
     reranker_model: str = os.getenv("MAINTIDOC_RERANKER_MODEL", "cross-encoder/mmarco-mMiniLMv2-L12-H384-v1")
     ollama_num_ctx: int = int(os.getenv("MAINTIDOC_OLLAMA_NUM_CTX", "8192"))
     ollama_num_predict: int = int(os.getenv("MAINTIDOC_OLLAMA_NUM_PREDICT", "1024"))
+    ollama_retry_num_predict: int = int(os.getenv("MAINTIDOC_OLLAMA_RETRY_NUM_PREDICT", "2048"))
+    ollama_timeout_seconds: float = float(os.getenv("MAINTIDOC_OLLAMA_TIMEOUT_SECONDS", "300"))
+    llm_temperature: float = float(os.getenv("MAINTIDOC_LLM_TEMPERATURE", "0"))
+    llm_seed: int = int(os.getenv("MAINTIDOC_LLM_SEED", "42"))
+    evidence_max_chars: int = int(os.getenv("MAINTIDOC_EVIDENCE_MAX_CHARS", "900"))
+    evidence_total_chars: int = int(os.getenv("MAINTIDOC_EVIDENCE_TOTAL_CHARS", "5400"))
     api_url: str = os.getenv("MAINTIDOC_API_URL", "http://127.0.0.1:8000")
     actor: str = "local-demo-actor"
 

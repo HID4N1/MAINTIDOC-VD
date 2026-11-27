@@ -42,14 +42,14 @@ Routes principales: `POST /turns` (question, lookup ou brouillon), `POST /review
 
 ## Script de démonstration français
 
-1. Ouvrir « Contexte équipement », garder `SAN-LAB-2000`, puis afficher les quatre incidents du manuel et le ticket ouvert marqué `[FICTION]`.
-2. Ouvrir « Question documentaire », joindre éventuellement une photo, demander « Que signifie le voyant orange ? », puis contrôler les références PDF.
-3. Ouvrir « Créer un ticket », relire l'équipement, le titre et la description exacts, puis préparer le brouillon.
+1. Ouvrir « Équipement », rechercher `SAN-LAB-2000`, puis afficher les quatre interventions et le ticket ouvert marqué `[FICTION]`.
+2. Ouvrir « Assistant », joindre éventuellement une photo, demander « Que signifie le voyant orange ? », puis contrôler les références PDF sous la réponse.
+3. Dans la même conversation, ouvrir « Préparer un ticket », relire l'équipement, le titre et la description exacts, puis préparer le brouillon.
 4. Constater qu'aucun ticket n'existe encore et que les tickets ouverts liés sont visibles.
 5. Rejeter pour démontrer zéro écriture, ou cliquer explicitement « Approuver et créer » pour recevoir l'ID `TKT-*`.
 6. Un texte tel que « oui, crée-le » envoyé comme question ne valide jamais un brouillon.
 
-La conception détaillée et les garanties d'idempotence sont dans [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md). Les choix majeurs, leur responsable humain, la contribution de l'IA et les alternatives écartées sont consignés dans le [registre de décisions](docs/decisions/README.md).
+La conception détaillée et les garanties d'idempotence sont dans [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md). Les modèles, le nombre d'agents et les budgets de tokens sont décrits dans [docs/LLM_AND_AGENTS.md](docs/LLM_AND_AGENTS.md). Les choix majeurs, leur responsable humain, la contribution de l'IA et les alternatives écartées sont consignés dans le [registre de décisions](docs/decisions/README.md).
 
 ## Audit du prototype initial
 

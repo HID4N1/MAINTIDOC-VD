@@ -72,7 +72,16 @@ def turn(request: TurnRequest):
         model_query=request.query
         if has_technician_photo:
             model_query += "\nImportant: la première image jointe est la photo du technicien demandée; inspecte en priorité cette première image. Les éventuelles images suivantes sont seulement des figures du manuel."
-        answer=validate_answer(OllamaModel(settings.ollama_url,settings.vlm_model,settings.ollama_num_ctx,settings.ollama_num_predict).answer(model_query,evidence,images[:2]),evidence,request.query)
+        model=OllamaModel(
+            settings.ollama_url,settings.vlm_model,settings.ollama_num_ctx,settings.ollama_num_predict,
+            retry_num_predict=settings.ollama_retry_num_predict,
+            timeout_seconds=settings.ollama_timeout_seconds,
+            temperature=settings.llm_temperature,
+            seed=settings.llm_seed,
+            evidence_max_chars=settings.evidence_max_chars,
+            evidence_total_chars=settings.evidence_total_chars,
+        )
+        answer=validate_answer(model.answer(model_query,evidence,images[:2]),evidence,request.query)
         return answer.model_dump()
     except HTTPException: raise
     except LookupError as exc: raise HTTPException(404,str(exc)) from exc
@@ -102,6 +111,47 @@ def get_draft(draft_id: str,version: int):
 @app.get("/equipment/{equipment_id}")
 def operational_lookup(equipment_id: str):
     return turn(TurnRequest(thread_id="lookup",query="",equipment_id=equipment_id,action="lookup"))
+
+
+@app.get("/equipment/{equipment_id}/history")
+def equipment_history(equipment_id: str):
+    try:
+        db.history(equipment_id)  # Map a known domain miss to 404 before the MCP boundary.
+        return {"history": asyncio.run(call("get_equipment_history", {"equipment_id": equipment_id}, settings.db_path))}
+    except LookupError as exc:
+        raise HTTPException(404, str(exc)) from exc
+    except Exception as exc:
+        raise HTTPException(502, "Service de maintenance indisponible") from exc
+
+
+@app.get("/equipment/{equipment_id}/open-tickets")
+def equipment_open_tickets(equipment_id: str):
+    try:
+        db.history(equipment_id)
+        return {"tickets": asyncio.run(call("get_open_tickets", {"equipment_id": equipment_id}, settings.db_path))}
+    except LookupError as exc:
+        raise HTTPException(404, str(exc)) from exc
+    except Exception as exc:
+        raise HTTPException(502, "Service de maintenance indisponible") from exc
+
+
+@app.get("/threads/{thread_id}/review")
+def thread_review(thread_id: str):
+    """Reconcile a lost approval response without starting another operation."""
+    state = graph.get_state({"configurable": {"thread_id": thread_id}}).values
+    if not state or not state.get("draft_id"):
+        raise HTTPException(404, "Aucun brouillon pour cette conversation")
+    status = state.get("outcome")
+    payload = {"status": status, "ticket": state.get("operational_context", {}).get("ticket")}
+    if status == "pending_review":
+        draft = db.get_draft(state["draft_id"], state["draft_version"])
+        payload["review"] = {
+            "draft_id": draft["draft_id"], "version": draft["version"],
+            "equipment_id": draft["equipment_id"], "title": draft["title"],
+            "description": draft["description"], "references": draft["references"],
+            "open_tickets": state.get("operational_context", {}).get("open_tickets", []),
+        }
+    return payload
 
 
 @app.post("/clarifications")

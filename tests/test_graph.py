@@ -34,3 +34,25 @@ def test_chat_message_never_approves():
     response=TestClient(api.app).post("/turns",json={"thread_id":"chat-only","query":"oui, crée-le","action":"question"})
     assert response.status_code==200 and response.json()["status"]=="needs_clarification"
     assert api.db.ticket_count()==before
+
+
+def test_independent_equipment_reads_and_review_reconciliation():
+    from fastapi.testclient import TestClient
+    import maintidoc.api as api
+    import uuid
+
+    client=TestClient(api.app)
+    history=client.get("/equipment/SAN-LAB-2000/history")
+    tickets=client.get("/equipment/SAN-LAB-2000/open-tickets")
+    assert history.status_code==200 and any(x["incident_id"]=="INC-117" for x in history.json()["history"])
+    assert tickets.status_code==200 and tickets.json()["tickets"]
+    assert client.get("/equipment/UNKNOWN/history").status_code==404
+
+    thread=f"reconcile-{uuid.uuid4()}"
+    pending=client.post("/turns",json={"thread_id":thread,"query":"","action":"prepare_ticket","equipment_id":"SAN-LAB-2000","title":"Test isolé","description":"Ne doit pas être créé"})
+    review=pending.json()["review"]
+    current=client.get(f"/threads/{thread}/review")
+    assert current.status_code==200 and current.json()["review"]["draft_id"]==review["draft_id"]
+    rejected=client.post("/reviews",json={"thread_id":thread,"draft_id":review["draft_id"],"version":review["version"],"decision":"reject"})
+    assert rejected.json()["status"]=="rejected"
+    assert client.get(f"/threads/{thread}/review").json()["status"]=="rejected"

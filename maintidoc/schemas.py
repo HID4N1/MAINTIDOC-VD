@@ -8,14 +8,16 @@ class Citation(BaseModel):
     document_id: str
     evidence_id: str
     page: int = Field(ge=1)
+    document_name: str | None = None
+    figure: str | None = None
 
 
 class Answer(BaseModel):
     status: Literal["answered", "needs_clarification"]
-    answer: str
-    citations: list[Citation] = []
-    incident_ids: list[str] = []
-    uncertainties: list[str] = []
+    answer: str = Field(min_length=1)
+    citations: list[Citation] = Field(default_factory=list)
+    incident_ids: list[str] = Field(default_factory=list)
+    uncertainties: list[str] = Field(default_factory=list)
 
 
 class GraphState(TypedDict, total=False):

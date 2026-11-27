@@ -1,4 +1,5 @@
-from maintidoc.generation import DeterministicModel, validate_answer
+from maintidoc.generation import DeterministicModel, OllamaModel, validate_answer
+from maintidoc.schemas import Answer
 from maintidoc.retrieval import PersistentIndex
 
 
@@ -17,3 +18,49 @@ def test_citations_and_photo_reaches_adapter():
     evidence=records(); model=DeterministicModel(); answer=model.answer("question",evidence,[b"photo"])
     assert model.received_image_count==1 and validate_answer(answer,evidence).status=="answered"
     answer.citations[0].page=99; assert validate_answer(answer,evidence).status=="needs_clarification"
+
+
+def test_answered_response_requires_a_citation():
+    answer=Answer(status="answered",answer="Réponse sans preuve")
+    assert validate_answer(answer,records()).status=="needs_clarification"
+
+
+def test_evidence_budget_is_bounded():
+    model=OllamaModel("local","test",num_ctx=2048,num_predict=512,evidence_max_chars=100,evidence_total_chars=150)
+    packed=model._compact_evidence(records("a"*500)+records("b"*500),512)
+    assert sum(len(item["content"]) for item in packed)<=150
+
+
+def test_invalid_json_is_retried_once_with_larger_output_budget():
+    calls=[]
+    class Result:
+        done_reason="stop"
+        def __init__(self,content): self.message=type("Message",(),{"content":content})()
+    class Client:
+        def chat(self,**kwargs):
+            calls.append(kwargs["options"]["num_predict"])
+            if len(calls)==1: return Result('{"status":"answered"')
+            return Result(Answer(status="answered",answer="OK",citations=[{"document_id":"doc","evidence_id":"P001-TEXT-000","page":1}]).model_dump_json())
+    model=OllamaModel("local","test",num_predict=256,retry_num_predict=512,client_factory=lambda **_:Client())
+    assert model.answer("question",records(),[]).answer=="OK"
+    assert calls==[256,512]
+
+
+def test_orange_ambiguity_across_chunks_keeps_a_valid_pdf_source():
+    evidence=[]
+    for index,code in enumerate(("AL-01","AL-02","AL-04"),1):
+        item=records(f"Voyant orange {code}")[0]
+        item.update(evidence_id=f"P00{index}-TEXT-000",page=index,document_name="manuel-san.pdf")
+        evidence.append(item)
+    raw=Answer(status="needs_clarification",answer="Quel code ?")
+    answer=validate_answer(raw,evidence,"Que signifie le voyant orange ?")
+    assert answer.citations[0].document_name=="manuel-san.pdf"
+    assert answer.citations[0].page==1
+
+
+def test_orange_safe_clarification_precedes_uncited_model_output():
+    evidence=records("AL-01 Orange chemin dégradé")
+    evidence[0]["document_name"]="manuel-san.pdf"
+    raw=Answer(status="answered",answer="Sortie modèle non sourcée")
+    answer=validate_answer(raw,evidence,"Que signifie le voyant orange ?")
+    assert answer.status=="needs_clarification" and answer.citations[0].page==1
