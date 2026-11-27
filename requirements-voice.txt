@@ -1,0 +1,6 @@
+# Kokoro 0.7.x force NumPy 1.26 et n'est donc pas compatible avec Qdrant local sous Python 3.13.
+# Installer cet extra avec Python 3.11 ou 3.12.
+faster-whisper==1.1.1
+kokoro==0.7.4
+numpy==1.26.4
+soundfile==0.13.1
