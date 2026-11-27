@@ -33,7 +33,7 @@ MaintiDoc is a local-first French multimodal RAG demo for SAN maintenance. Prese
 ## Development workflow
 
 - Use Python 3.11–3.13 and the repository virtual environment when available.
-- Install development dependencies with `.venv/bin/pip install -r requirements-dev.txt`.
+- Install development dependencies with `uv pip install --python .venv/bin/python -r requirements-dev.txt`.
 - Run focused tests while editing, then run:
 
 ```bash

@@ -1,4 +1,4 @@
-from maintidoc.generation import DeterministicModel, OllamaModel, validate_answer
+from maintidoc.generation import DeterministicModel, OllamaModel, partial_json_string, validate_answer
 from maintidoc.schemas import Answer
 from maintidoc.retrieval import PersistentIndex
 
@@ -44,6 +44,31 @@ def test_invalid_json_is_retried_once_with_larger_output_budget():
     model=OllamaModel("local","test",num_predict=256,retry_num_predict=512,client_factory=lambda **_:Client())
     assert model.answer("question",records(),[]).answer=="OK"
     assert calls==[256,512]
+
+
+def test_stream_exposes_only_answer_then_parsed_json_and_runtime_options():
+    payload=Answer(status="answered",answer="Vérifier l’allée \\ B03.",citations=[{"document_id":"doc","evidence_id":"P001-TEXT-000","page":1}]).model_dump_json()
+    calls=[]
+    class Chunk:
+        done_reason="stop"
+        total_duration=10; load_duration=2; prompt_eval_count=8
+        prompt_eval_duration=3; eval_count=4; eval_duration=5
+        def __init__(self,content): self.message=type("Message",(),{"content":content})()
+    class Client:
+        def chat(self,**kwargs):
+            calls.append(kwargs)
+            return iter([Chunk(payload[:40]),Chunk(payload[40:])])
+    model=OllamaModel("local","test",client_factory=lambda **_:Client(),keep_alive="5m",think=False)
+    events=list(model.answer_events("question",records(),[]))
+
+    assert events[-1]["type"]=="complete" and events[-1]["answer"].answer=="Vérifier l’allée \\ B03."
+    assert any(event["type"]=="answer" for event in events)
+    assert calls[0]["stream"] is True and calls[0]["keep_alive"]=="5m" and calls[0]["think"] is False
+
+
+def test_partial_json_string_waits_for_complete_escape():
+    assert partial_json_string('{"answer":"all\\u00',"answer")=="all"
+    assert partial_json_string('{"answer":"all\\u00e9e"}',"answer")=="allée"
 
 
 def test_orange_ambiguity_across_chunks_keeps_a_valid_pdf_source():

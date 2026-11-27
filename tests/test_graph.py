@@ -30,9 +30,15 @@ def test_mcp_failure_is_an_actionable_api_error(monkeypatch):
 def test_chat_message_never_approves():
     from fastapi.testclient import TestClient
     import maintidoc.api as api
+    import json
     before=api.db.ticket_count()
-    response=TestClient(api.app).post("/turns",json={"thread_id":"chat-only","query":"oui, crée-le","action":"question"})
+    client=TestClient(api.app)
+    payload={"thread_id":"chat-only","query":"oui, crée-le","action":"question"}
+    response=client.post("/turns",json=payload)
     assert response.status_code==200 and response.json()["status"]=="needs_clarification"
+    streamed=client.post("/turns/stream",json=payload)
+    event=json.loads(streamed.text)
+    assert event["type"]=="complete" and event["response"]["status"]=="needs_clarification"
     assert api.db.ticket_count()==before
 
 

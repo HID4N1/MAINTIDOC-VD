@@ -24,6 +24,8 @@ class Settings:
     ollama_num_predict: int = int(os.getenv("MAINTIDOC_OLLAMA_NUM_PREDICT", "1024"))
     ollama_retry_num_predict: int = int(os.getenv("MAINTIDOC_OLLAMA_RETRY_NUM_PREDICT", "2048"))
     ollama_timeout_seconds: float = float(os.getenv("MAINTIDOC_OLLAMA_TIMEOUT_SECONDS", "300"))
+    ollama_keep_alive: str = os.getenv("MAINTIDOC_OLLAMA_KEEP_ALIVE", "5m")
+    ollama_think: bool = os.getenv("MAINTIDOC_OLLAMA_THINK", "false").lower() in {"1", "true", "yes", "on"}
     llm_temperature: float = float(os.getenv("MAINTIDOC_LLM_TEMPERATURE", "0"))
     llm_seed: int = int(os.getenv("MAINTIDOC_LLM_SEED", "42"))
     evidence_max_chars: int = int(os.getenv("MAINTIDOC_EVIDENCE_MAX_CHARS", "900"))

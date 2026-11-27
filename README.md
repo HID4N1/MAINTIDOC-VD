@@ -9,10 +9,10 @@ Guide complet pas à pas: [STARTUP.md](STARTUP.md).
 Prérequis: Python 3.11 à 3.13, Ollama et le modèle VLM choisi. Depuis la racine:
 
 ```bash
-python3 -m venv .venv
-.venv/bin/pip install -r requirements-dev.txt
+uv venv --python 3.13 .venv
+uv pip install --python .venv/bin/python -r requirements-dev.txt
 # Sur Python 3.11/3.12 seulement, pour l'entrée/sortie vocale:
-.venv/bin/pip install -r requirements-voice.txt
+uv pip install --python .venv/bin/python -r requirements-voice.txt
 cp .env.example .env
 ollama pull qwen3-vl:2b-instruct
 .venv/bin/python -m scripts.index_manual

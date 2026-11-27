@@ -34,12 +34,16 @@ Qdrant fonctionne également en mode local embarqué dans `data/qdrant`. Les anc
 | `MAINTIDOC_OLLAMA_NUM_PREDICT` | `1024` | Budget de sortie normal |
 | `MAINTIDOC_OLLAMA_RETRY_NUM_PREDICT` | `2048` | Budget du seul retry après JSON tronqué ou invalide |
 | `MAINTIDOC_OLLAMA_TIMEOUT_SECONDS` | `300` | Timeout d'un appel Ollama |
+| `MAINTIDOC_OLLAMA_KEEP_ALIVE` | `5m` | Garde le VLM chargé entre deux questions rapprochées |
+| `MAINTIDOC_OLLAMA_THINK` | `false` | Désactive le raisonnement caché du modèle Qwen configuré |
 | `MAINTIDOC_LLM_TEMPERATURE` | `0` | Réduit la variabilité |
 | `MAINTIDOC_LLM_SEED` | `42` | Stabilise les générations prises en charge par Ollama |
 | `MAINTIDOC_EVIDENCE_MAX_CHARS` | `900` | Limite par preuve |
 | `MAINTIDOC_EVIDENCE_TOTAL_CHARS` | `5400` | Limite globale des contenus de preuve |
 
 Le backend récupère au maximum six preuves et transmet au maximum deux images. La sortie est contrainte par le schéma JSON `Answer`. Une réponse `answered` vide, sans citation ou contenant une citation hors de l'allowlist est remplacée par `needs_clarification`.
+
+Le chemin interactif utilise `/turns/stream`. Ollama transmet ses fragments au backend, qui n'affiche progressivement que la valeur du champ JSON `answer`. Le dernier événement contient la réponse JSON complète après parsing et validation déterministe des citations. Un flux interrompu n'est pas ajouté à l'historique et l'interface conserve la question et la photo pour permettre un nouvel essai. Le chemin `/turns` non diffusé reste disponible pour les clients existants.
 
 ## Gestion des limites de tokens
 

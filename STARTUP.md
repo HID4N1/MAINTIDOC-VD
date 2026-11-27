@@ -25,15 +25,14 @@ La version validée pendant la recette était Python 3.13.3.
 Ne faire cette étape que pour une installation propre:
 
 ```bash
-python3 -m venv .venv
-.venv/bin/python -m pip install --upgrade pip
-.venv/bin/python -m pip install -r requirements-dev.txt
+uv venv --python 3.13 .venv
+uv pip install --python .venv/bin/python -r requirements-dev.txt
 ```
 
 Vérifier les dépendances:
 
 ```bash
-.venv/bin/python -m pip check
+uv pip check --python .venv/bin/python
 ```
 
 ### Voix facultative
@@ -41,7 +40,7 @@ Vérifier les dépendances:
 Kokoro impose une version de NumPy incompatible avec le stockage Qdrant local sous Python 3.13. Pour activer Whisper et Kokoro, utiliser Python 3.11 ou 3.12 dans un environnement séparé, puis installer:
 
 ```bash
-.venv/bin/python -m pip install -r requirements-voice.txt
+uv pip install --python .venv/bin/python -r requirements-voice.txt
 ```
 
 La question saisie au clavier et les réponses textuelles fonctionnent sans ces dépendances vocales.
@@ -293,7 +292,7 @@ Les tests utilisent des données temporaires et des doubles déterministes pour 
 ```bash
 .venv/bin/python -m pytest -q
 .venv/bin/python -m compileall -q maintidoc app.py scripts tests
-.venv/bin/python -m pip check
+uv pip check --python .venv/bin/python
 git diff --check
 ```
 
